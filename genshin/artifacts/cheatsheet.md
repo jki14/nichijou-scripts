@@ -1,3 +1,14 @@
+## 爐火
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Furnace Flins AT𝑲2PC
+
+## 幻滅
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Flins AT𝑲2PC
+
+## 血紅
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Flins Nefer AT𝑲2PC
+
+---
+
 ## Mas0shonen
 
 ### 穹境
@@ -24,19 +35,34 @@ python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Fat
 #### C
 python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score
 
+---
+
 ## Huajjuan
 
 ### 穹境
 #### F
 python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Unveiling Nefer Noelle++ Flins++ EM2PC
 #### P
-python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Unveiling Nefer Noelle++ Flins++ EM2PC
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Unveiling Nefer+++ Noelle++ Flins++ EM2PC
 #### S
 python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Unveiling Nefer Noelle++ Flins++ EM2PC
 #### G
 python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Unveiling Nefer Noelle++ Flins++ EM2PC
 #### C
 python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score EM2PC
+
+
+### 黑耀
+#### F
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Obsidian
+#### P
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Obsidian
+#### S
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Obsidian
+#### G
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Obsidian
+#### C
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score
 
 ## 獵人
 #### F
