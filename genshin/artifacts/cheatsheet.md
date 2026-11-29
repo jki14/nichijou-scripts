@@ -23,6 +23,18 @@ python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Unv
 #### C
 python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score EM2PC
 
+### 深廊
+#### F
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Galleries
+#### P
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Galleries+
+#### S
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Galleries
+#### G
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Galleries
+#### C
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score Galleries
+
 ### 絕緣
 #### F
 python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Fate Raiden Yelan+++ Xiangling+ Xingqiu++
