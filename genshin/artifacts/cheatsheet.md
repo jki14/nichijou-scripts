@@ -5,7 +5,7 @@ python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Furnace Fli
 python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Flins AT𝑲2PC
 
 ## 血紅
-python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Flins Nefer AT𝑲2PC
+python3 ArtifactsParser2.py --region G3440 --weights CRIT ATK HP DEF Score++ Nefer AT𝑲2PC
 
 ---
 
