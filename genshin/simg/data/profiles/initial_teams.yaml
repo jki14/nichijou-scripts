@@ -1,0 +1,99 @@
+# Standalone Team Setup Profiles
+# Note:
+# - All characters and weapons are evaluated at Lv. 90/90 with maxed talents
+#   (Lv. 10 base, or Lv. 13 where boosted by Constellations).
+# - er_requirement_pct is ALWAYS the total stat-sheet ER% target met by the sum
+#   of Character Self (100% base + ascension/kit) + Weapon + Artifacts (set
+#   bonus, main stat, and substats). 0.0 indicates no ER% requirement.
+
+schema_version: "1.0"
+
+enemy:
+  level: 110
+  all_res_pct: 10.0
+
+profiles:
+  - id: team_profile_1
+    name: "Anastasya / Odette / Danica / Alyosha"
+    rotation_id: "anastasya_odette_danica_alyosha_standard"  # Community standard rotation in data/rotations/
+    members:
+      - character_id: anastasya
+        constellation: 2
+        weapon:
+          weapon_id: skyward_harp
+          refinement: 1
+        artifact_set_4pc: disenchantment_in_deep_shadow
+        er_requirement_pct: 148.8
+        substat_mode: CRIT_LOW
+
+      - character_id: odette
+        constellation: 0
+        weapon:
+          weapon_id: new_bough
+          refinement: 1
+        artifact_set_4pc: heart_of_the_furnace
+        er_requirement_pct: 0.0
+        substat_mode: CRIT_LOW
+
+      - character_id: danica
+        constellation: 1
+        weapon:
+          weapon_id: skyward_pride
+          refinement: 1
+        artifact_set_4pc: tenacity_of_the_millelith
+        er_requirement_pct: 190.5
+        substat_mode: SUPRE
+
+      - character_id: alyosha
+        constellation: 6
+        weapon:
+          weapon_id: favonius_lance
+          refinement: 5
+        artifact_set_4pc: noblesse_oblige
+        er_requirement_pct: 212.1
+        substat_mode: SUPRE
+
+    # Populate candidate weapons to run expected Team DPS improvement sweeps
+    weapon_benchmarks: []
+
+  - id: team_profile_2
+    name: "Sandrone / Odette / Danica / Alyosha"
+    rotation_id: "sandrone_odette_danica_alyosha_standard"  # Community standard rotation in data/rotations/
+    members:
+      - character_id: sandrone
+        constellation: 0
+        weapon:
+          weapon_id: verdict
+          refinement: 1
+        artifact_set_4pc: disenchantment_in_deep_shadow
+        er_requirement_pct: 0.0
+        substat_mode: CRIT_LOW
+
+      - character_id: odette
+        constellation: 2
+        weapon:
+          weapon_id: new_bough
+          refinement: 1
+        artifact_set_4pc: heart_of_the_furnace
+        er_requirement_pct: 0.0
+        substat_mode: CRIT_LOW
+
+      - character_id: danica
+        constellation: 0
+        weapon:
+          weapon_id: skyward_pride
+          refinement: 1
+        artifact_set_4pc: tenacity_of_the_millelith
+        er_requirement_pct: 263.2
+        substat_mode: SUPRE
+
+      - character_id: alyosha
+        constellation: 6
+        weapon:
+          weapon_id: favonius_lance
+          refinement: 5
+        artifact_set_4pc: noblesse_oblige
+        er_requirement_pct: 212.1
+        substat_mode: SUPRE
+
+    weapon_benchmarks: []
