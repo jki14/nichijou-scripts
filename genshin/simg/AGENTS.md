@@ -15,7 +15,7 @@ Build and maintain a deterministic, high-maintainability **Genshin Impact Team D
    - Dynamic mechanics (character passives, constellations, weapon passives, artifact 4pc effects) MUST be registered via explicit typed hooks in `src/genshin_sim/mechanics/` rather than inline `if character == "..."` branches inside the damage kernel.
    - The combat damage kernel (`src/genshin_sim/mechanics/damage.py`) MUST be pure, deterministic, and stateless.
 2. **Strict Typing & Schema Validation:**
-   - Stack: Python 3.12+, Pydantic v2 (`extra="forbid"` on all schemas), NumPy, pytest, mypy (`--strict`), ruff.
+   - Stack: Python 3.12+, Pydantic v2 (`extra="forbid"` on all schemas), NumPy, pytest, ty, ruff (all tools and dependencies are pre-installed in the active `venv`).
    - All numeric calculations MUST use `float64`; round only at the presentation/reporting layer.
 3. **Zero Data Fabrication Policy:**
    - Never invent or guess base stats, talent multipliers, constellation effects, weapon passives, artifact effects, or community rotations from memory.
@@ -34,7 +34,7 @@ Build and maintain a deterministic, high-maintainability **Genshin Impact Team D
 3. Never weaken assertions or alter golden reference outputs to make failing tests pass.
 
 ## Verification Commands
-Run all checks after every code or schema change and resolve all failures before completing a task:
+Run all checks inside the active `venv` after every code or schema change and resolve all failures before completing a task:
 - `ruff check src tests`
-- `mypy --strict src tests`
+- `ty check src tests`
 - `pytest -q`

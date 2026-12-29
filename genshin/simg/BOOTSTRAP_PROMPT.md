@@ -10,7 +10,7 @@ Work in **two phases** — do NOT start writing source files until I approve you
 
 ### Phase 1: Architecture & Plan (Review Only)
 Propose:
-1. The exact `pyproject.toml` dependencies and Python 3.12+ package layout under `src/genshin_sim/`.
+1. The exact `pyproject.toml` configuration (dependencies, `[tool.ruff]`, `[tool.ty]`, `[tool.pytest.ini_options]`; all tools and dependencies are pre-installed in the active `venv`) and Python 3.12+ package layout under `src/genshin_sim/`.
 2. The strict Pydantic v2 (`extra="forbid"`) YAML schemas for:
    - `data/constants.yaml`
    - `data/characters/<char_id>.yaml`
@@ -31,7 +31,7 @@ Once I approve Phase 1:
    - Roll conservation (`27` baseline, `28` weight probes), main-stat exclusion, and per-piece roll caps
    - `InsufficientERRollBudgetError` in `CRIT_LOW` when `r_er > 9`
    - End-to-end synthetic team fixture tests validating `CRIT_HIG`, `CRIT_LOW`, `SUPRE`, 28th-roll substat weights, and weapon improvement rankings without fabricating real character data.
-3. Run and pass all verification gates:
+3. Run and pass all verification gates (in the active `venv`):
    - `ruff check src tests`
-   - `mypy --strict src tests`
+   - `ty check src tests`
    - `pytest -q`
