@@ -27,7 +27,7 @@ simg/
 │   │   ├── allocators.py             # CRIT_HIG, CRIT_LOW, SUPRE solvers
 │   │   ├── main_stats.py             # Main-stat candidate generator & joint selector
 │   │   ├── team_optimizer.py         # Multi-pass team coordination for stat-scaling buffers
-│   │   └── weights.py                # 28th-roll marginal % Team DPS weight calculator
+│   │   └── weights.py                # Normalized marginal (+1 roll vs. +1 CRIT roll) weight calculator
 │   ├── benchmarks/
 │   │   └── weapons.py                # Weapon comparison runner (re-optimizes each weapon fairly)
 │   └── reporting/
@@ -141,43 +141,76 @@ Instance_DMG_k  = Base_DMG * DMG_Mult * CRIT_Mult * Amp_Mult * DEF_Mult * RES_Mu
 - Keeping `er_requirement_pct` invariant at the profile level ensures that swapping weapons automatically credits each weapon's ER% toward reducing required artifact ER% (Sands/substats).
 
 ### 4.2 Artifact Feasibility & Main Stat Optimization
-- **Baseline Roll Budget:** `N_BASE = 27` total substat rolls across all 5 artifacts.
+- **Baseline Roll Budget (Free Sub Hits):**
+  - `CRIT_HIG` and `SUPRE`: `N_BASE = 27` total substat rolls across all 5 artifacts.
+  - `CRIT_LOW`: **27–29** total substat rolls across all 5 artifacts (`N_total = r_er + 3 * ceil((27 - r_er) / 3)`), preserving an exact 1:2 non-CRIT:CRIT integer roll ratio with no 9-roll ER% cap.
 - **Physical Artifact Feasibility Rules:**
   - A substat CANNOT appear on an artifact piece whose main stat is the identical stat (`enforce_main_stat_exclusion: true`).
   - Maximum rolls of any single substat `s` across 5 artifacts: `max_rolls(s) = max_rolls_per_piece * eligible_pieces(s)` (default `max_rolls_per_piece = 6`, so 5 eligible pieces -> cap 30; 4 eligible pieces -> cap 24; 2 eligible pieces -> cap 12).
-  - For `CRIT_LOW`, the ER% substat cap is strictly **9 rolls**.
+  - Across all modes (`CRIT_HIG`, `CRIT_LOW`, `SUPRE`), ER% substat rolls must satisfy `r_er <= min(27, max_rolls(ER_PCT))`.
 - **Main Stat Search:**
   - For each character, generate the Cartesian product of relevant `(Sands, Goblet, Circlet)` main stats (defaulting to each character's declared `relevant_main_stats` to prune dead stats like DEF% on an ATK-scaler, with an option to run exhaustive search).
   - Evaluate each valid main stat combination using the character's assigned substat mode and select the combination yielding the highest **Team DPS**.
-  - If a main stat combination violates ER feasibility (e.g., `r_er > 9` in `CRIT_LOW`), mark that candidate infeasible. If **zero** main stat candidates are feasible for a character, raise `InsufficientERRollBudgetError` with diagnostic details (required ER%, deficit, and best achieved ER%).
+  - If a main stat combination violates ER feasibility (`r_er > min(27, max_rolls(ER_PCT))`), mark that candidate infeasible. If **zero** main stat candidates are feasible for a character, raise `InsufficientERRollBudgetError` with diagnostic details (required ER%, deficit, and best achieved ER%).
 
-### 4.3 Substat Allocation Modes (27-Roll Baseline + 28th-Roll Weights)
+### 4.3 Substat Allocation Modes (Baseline Allocation & Normalized Marginal Weights)
 
 Let `r_er` be the minimum integer ER% rolls satisfying `total_er >= er_requirement_pct`.
 
 #### Mode A: `CRIT_HIG`
 1. **ER Allocation:** Assign `r_er` rolls to `ER_PCT`. Fail if `r_er > min(27, max_rolls(ER_PCT))`.
 2. **Baseline Allocation (`27` rolls):** Let `r_crit = 27 - r_er`. Iterate over all feasible integer pairs `(r_cr, r_cd)` such that `r_cr + r_cd = r_crit` (subject to `max_rolls(CRIT_RATE)` and `max_rolls(CRIT_DMG)`) to find `(r_cr*, r_cd*)` maximizing **Team DPS**. Record `DPS_base`.
-3. **Substat Weight Simulation (28th Roll):** For each candidate stat `s` in `candidate_weight_stats` (`CRIT_RATE`, `CRIT_DMG`, `ATK_PCT`, `HP_PCT`, `DEF_PCT`, `EM`, `FLAT_ATK`, `FLAT_HP`, `FLAT_DEF`, plus `ER_PCT` if the character has ER-to-damage conversion):
-   - Add `+1` roll of `s` onto the 27-roll baseline `(r_er, r_cr*, r_cd*)` -> total 28 rolls.
-   - Compute `DPS_plus1(s)` and weight:
+3. **Normalized Substat Weight Simulation (`+1` Marginal Roll, 28 rolls total):**
+   - **`CRIT_RATE` and `CRIT_DMG`:** Assign a fixed normalized weight of `1.0` and skip the normalized weight calculation for now.
+   - **CRIT Reference Gain (`delta_dps_crit`):** Compute the greater Team DPS gain from adding `+1` feasible roll of `CRIT_RATE` or `+1` feasible roll of `CRIT_DMG` on top of the 27-roll baseline `(r_er, r_cr*, r_cd*)`:
      ```text
-     weight_pct(s) = ((DPS_plus1(s) - DPS_base) / DPS_base) * 100.0
+     delta_dps_crit = max(
+         DPS_plus1(CRIT_RATE) - DPS_base,   # if r_cr* + 1 <= max_rolls(CRIT_RATE)
+         DPS_plus1(CRIT_DMG)  - DPS_base,   # if r_cd* + 1 <= max_rolls(CRIT_DMG)
+     )
      ```
+   - **Non-CRIT Candidate Stats:** For each non-CRIT stat `s` in `candidate_weight_stats` (`ATK_PCT`, `HP_PCT`, `DEF_PCT`, `EM`, `FLAT_ATK`, `FLAT_HP`, `FLAT_DEF`, plus `ER_PCT` if the character has ER-to-damage conversion):
+     - Add `+1` roll of `s` onto the 27-roll baseline `(r_er, r_cr*, r_cd*)` -> total 28 rolls, computing `DPS_plus1(s)`.
+     - Compute the marginal Team DPS gain and **normalized weight** (primary output):
+       ```text
+       delta_dps_stat(s) = DPS_plus1(s) - DPS_base
+       weight_norm(s)    = delta_dps_stat(s) / delta_dps_crit
+       ```
+       *(Optional secondary diagnostic: raw `% Team DPS` gain `((DPS_plus1(s) - DPS_base) / DPS_base) * 100.0`.)*
 
 #### Mode B: `CRIT_LOW`
-1. **ER Allocation & Hard Cap:** Compute `r_er`. **If `r_er > 9`, raise `InsufficientERRollBudgetError`.**
-2. **Free Roll Budget:** `r_crit = 18` (2/3 of 27), and `r_free = 9 - r_er`.
+1. **ER Allocation:** Assign `r_er` rolls to `ER_PCT`. There is no 9-roll ER cap; fail with `InsufficientERRollBudgetError` only if `r_er > min(27, max_rolls(ER_PCT))` across all valid main stat options.
+2. **Free Sub Hits (`27–29` rolls) & 1:2 Roll Split:**
+   ```text
+   r_non_crit = ceil((27 - r_er) / 3)
+   r_crit     = 2 * r_non_crit
+   N_total    = r_er + r_non_crit + r_crit   # Always in {27, 28, 29}
+   ```
+   - The non-CRIT candidate substat receives `r_non_crit` rolls.
+   - `CRIT_RATE` and `CRIT_DMG` receive a combined total of `r_crit = 2 * r_non_crit` rolls, distributed optimally to maximize **Team DPS**.
 3. **Canonical Baseline (for Main Stat Selection & Weapon Comparison):**
-   - Iterate over non-CRIT candidate scaling stats `s_fill` (assigning all `r_free` rolls to `s_fill`) and all feasible `(r_cr, r_cd)` summing to `18`, picking `(s_fill*, r_cr*, r_cd*)` that maximizes **Team DPS**.
-4. **Substat Weight Simulation (28th Roll):**
-   - For each **non-CRIT** candidate stat `s`:
-     1. Assign all `r_free = 9 - r_er` rolls to `s`.
-     2. Iterate over feasible `(r_cr, r_cd)` with `r_cr + r_cd = 18` to maximize **Team DPS** -> record `DPS_base(s)`.
-     3. Add `+1` roll of `s` (total `r_free + 1` rolls of `s`, 28 rolls total) -> compute `DPS_plus1(s)`.
-     4. Report `weight_pct(s) = ((DPS_plus1(s) - DPS_base(s)) / DPS_base(s)) * 100.0`.
-   - For **`CRIT_RATE` and `CRIT_DMG`**:
-     - Anchor the 27-roll baseline at the canonical 18-CRIT build (`r_free` rolls on `s_fill*`, optimal 18-roll `(r_cr*, r_cd*)`), then add `+1` roll of `CRIT_RATE` or `CRIT_DMG` (28th roll) to compute `weight_pct`.
+   - Iterate over non-CRIT candidate scaling stats `s_fill` (assigning `r_non_crit` rolls to `s_fill`) and all feasible `(r_cr, r_cd)` summing to `r_crit`, picking `(s_fill*, r_cr*, r_cd*)` that maximizes **Team DPS**.
+4. **Normalized Substat Weight Simulation (`+1` Marginal Roll, `N_total + 1` rolls total):**
+   - **`CRIT_RATE` and `CRIT_DMG`:** Assign a fixed normalized weight of `1.0` and skip the normalized weight calculation for now.
+   - **Non-CRIT Candidate Stats:** For each non-CRIT stat `s` in `candidate_weight_stats`:
+     1. Assign `r_er` rolls to `ER_PCT` and `r_non_crit` rolls to `s` (if `s == ER_PCT` for an ER-scaling kit/set, assign `r_er + r_non_crit` rolls to `ER_PCT`, subject to `max_rolls(ER_PCT)`).
+     2. Iterate over feasible `(r_cr, r_cd)` with `r_cr + r_cd = r_crit` (`= 2 * r_non_crit`) to maximize **Team DPS** -> record `DPS_base(s)` and optimal `(r_cr*(s), r_cd*(s))`.
+     3. Compute the **CRIT Reference Gain (`delta_dps_crit(s)`)** from adding `+1` feasible roll of `CRIT_RATE` or `CRIT_DMG` on top of `DPS_base(s)`:
+        ```text
+        delta_dps_crit(s) = max(
+            DPS_plus1_cr(s) - DPS_base(s),   # if r_cr*(s) + 1 <= max_rolls(CRIT_RATE)
+            DPS_plus1_cd(s) - DPS_base(s),   # if r_cd*(s) + 1 <= max_rolls(CRIT_DMG)
+        )
+        ```
+     4. Add `+1` roll of `s` onto `DPS_base(s)` (total `r_non_crit + 1` rolls of `s`, `N_total + 1` rolls total) -> compute `DPS_plus1(s)` and marginal gain:
+        ```text
+        delta_dps_stat(s) = DPS_plus1(s) - DPS_base(s)
+        ```
+     5. Compute the **normalized weight** (primary output):
+        ```text
+        weight_norm(s) = delta_dps_stat(s) / delta_dps_crit(s)
+        ```
+        *(Optional secondary diagnostic: raw `% Team DPS` gain `((DPS_plus1(s) - DPS_base(s)) / DPS_base(s)) * 100.0`.)*
 
 #### Mode C: `SUPRE`
 1. **ER Allocation:** Assign `r_er` rolls to `ER_PCT`. Fail if `r_er > min(27, max_rolls(ER_PCT))`.
@@ -216,9 +249,9 @@ Given a team profile, a `target_character`, and a list of candidate `(weapon_id,
 
 ### 6.1 Required Report Views
 1. **Team Summary:** Total Team DPS, rotation duration, per-character damage share (%), optimal main stats, ER rolls used, and final stat sheet.
-2. **Substat Weight Table (per `CRIT_HIG` / `CRIT_LOW` character):** `% Team DPS` gain per +1 roll (28th roll) for every candidate stat, plus optional normalized index (`CRIT_RATE = 1.00`).
+2. **Substat Weight Table (per `CRIT_HIG` / `CRIT_LOW` character):** Primary column is the **normalized substat weight** (`delta_dps_stat(s) / delta_dps_crit`), with `CRIT_RATE` and `CRIT_DMG` fixed at `1.00`; optional secondary column showing raw `% Team DPS` gain per `+1` marginal roll.
 3. **Weapon Benchmark Table:** Ranked weapon upgrades by `% Team DPS` improvement.
 
 ### 6.2 Testing Requirements
-- **Unit Tests:** Exact DEF multiplier at Lv.90 vs. Lv.110 (`0.475`), piecewise RES curve, roll budget invariant (`sum(rolls) == 27` for baseline and `28` for weight probes), `InsufficientERRollBudgetError` when `r_er > 9` in `CRIT_LOW`, and main-stat exclusion enforcement.
+- **Unit Tests:** Exact DEF multiplier at Lv.90 vs. Lv.110 (`0.475`), piecewise RES curve, roll budget invariants (`sum(rolls) == 27` for `CRIT_HIG`/`SUPRE` baselines; `sum(rolls) == r_er + 3 * ceil((27 - r_er) / 3) ∈ {27, 28, 29}` for `CRIT_LOW` baselines; `baseline + 1` for marginal weight probes), normalized weight calculation (`delta_dps_stat / delta_dps_crit` with `CRIT_RATE = CRIT_DMG = 1.0`), `InsufficientERRollBudgetError` when `r_er > min(27, max_rolls(ER_PCT))` across all valid main stats, and main-stat exclusion enforcement.
 - **Golden Tests:** At least 2 hand-calculated / Genshin-Optimizer-verified reference cases (single hit + full team rotation) passing within relative error `1e-4`.

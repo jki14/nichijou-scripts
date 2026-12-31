@@ -3,7 +3,7 @@
 ## Mission & Primary Metric
 Build and maintain a deterministic, high-maintainability **Genshin Impact Team Damage Simulator**.
 - **Top-priority optimization & reporting metric:** **Team DPS** (`Total Team Rotation Damage / Rotation Duration`).
-- **Core use cases:** (1) Optimal artifact main stat & substat allocation, (2) Marginal artifact substat weights (+1 roll = 28th roll), and (3) Expected Team DPS improvements across candidate weapons.
+- **Core use cases:** (1) Optimal artifact main stat & substat allocation, (2) Normalized marginal artifact substat weights (`+1` roll relative to `+1` CRIT roll), and (3) Expected Team DPS improvements across candidate weapons.
 
 ## Authoritative References
 - Full technical & math specification: @[Simulation Spec](SPEC.md)
@@ -23,9 +23,9 @@ Build and maintain a deterministic, high-maintainability **Genshin Impact Team D
 4. **Global Domain Invariants (Never Violate):**
    - Characters & weapons are always **Lv. 90/90**; talents are always **maxed** (Lv. 10 base, or Lv. 13 when boosted by Constellations).
    - Default enemy is **Lv. 110** with **10% All RES**.
-   - Baseline artifact substat budget is **27 rolls** at **85% of max 5-star roll value**.
+   - Baseline artifact substat budget (Free Sub Hits) is **27 rolls** for `CRIT_HIG` and `SUPRE`, and **27–29 rolls** for `CRIT_LOW` (`r_er + 3 * ceil((27 - r_er) / 3)`), at **85% of max 5-star roll value**.
    - Profile `er_requirement_pct` is ALWAYS the total character ER% target met by the sum of **Character Self + Weapon + Artifacts (Set, Main, and Sub)**.
-   - In `CRIT_LOW` mode, if meeting `er_requirement_pct` requires more than 9 ER% substat rolls across all valid main stat options, raise `InsufficientERRollBudgetError` — never silently clamp or relax ER%.
+   - If meeting `er_requirement_pct` exceeds the ER% substat roll budget (`r_er > min(27, max_rolls(ER_PCT))`) across all valid main stat options, raise `InsufficientERRollBudgetError` — never silently clamp or relax ER%.
    - Weapon comparisons MUST re-optimize main stats and substats independently for each candidate weapon under the same profile `er_requirement_pct`.
 
 ## Workflow Protocol
